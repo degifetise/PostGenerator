@@ -1,193 +1,195 @@
-# EAGLE AI POST STUDIO
+# Eagle AI Post Studio
 
-**EAGLE PATHWAY GLOBAL - Dream Big. We Guide You There.**
+**Eagle Pathway Global** — *Dream Big. We Guide You There.*  
 *Paste. Generate. Copy. Publish.*
 
-Paste raw scholarship information, and the app writes a professional Telegram post (English or Amharic) using the Google Gemini API. You can edit it, copy it, save it, search your saved posts and track deadlines.
+Turn raw scholarship announcements into publication-ready Telegram posts in **English** or **Amharic** using the Google Gemini API. Edit, copy, save, filter, revisit generation history, and track deadlines from one workspace.
 
-| Part | Technology |
-|---|---|
-| Website (`frontend/`) | React, Vite, TypeScript, Tailwind CSS, React Router, TanStack Query, React Hook Form, Zod, Sonner, Lucide, date-fns |
-| Server (`backend/`) | Python, FastAPI, Uvicorn, Pydantic, HTTPX, Google Gemini (`google-genai`), Pytest |
-| Database + login (`supabase/`) | Supabase PostgreSQL, Supabase Auth, Row Level Security |
+## Tech Stack
 
----
+| Layer | Technologies |
+| --- | --- |
+| Frontend (`frontend/`) | React, Vite, TypeScript, Tailwind CSS, React Router, TanStack Query, React Hook Form, Zod, Sonner, Lucide, date-fns |
+| Backend (`backend/`) | Python, FastAPI, Uvicorn, Pydantic, HTTPX, Google GenAI (`google-genai`), Pytest |
+| Auth & Database (`supabase/`) | Supabase PostgreSQL, Supabase Auth, Row Level Security (RLS) |
 
-## 1. How the pieces fit together
+## Architecture
 
+```text
+Browser (React) ──sign in──> Supabase Auth
+       │  Bearer JWT
+       ▼
+FastAPI backend ──acting as user──> Supabase PostgreSQL (RLS enforced)
+       │
+       └──server-side only──> Google Gemini API
 ```
-Browser (React) --login--> Supabase Auth
-      |  sends the user's token
-      v
-FastAPI backend --> Supabase database (acting AS the signed-in user, so Row Level Security applies)
-      |
-      +--> Gemini API (the API key exists only in backend/.env)
-```
 
-* The **Gemini key never reaches the browser.** Only the backend reads it.
-* Every backend request verifies the user's Supabase token, then talks to the database **with that same token**. Row Level Security in the database therefore guarantees that nobody can read or change another user's data, even if there were a bug in the Python code. No service-role key is used anywhere.
-* The **countdown headlines** (`LESS THAN 8 DAYS LEFT!` etc.) are calculated in Python from real dates (`backend/app/services/deadlines.py`). Gemini is only told which headline to use.
+- **Server-side AI credentials:** `GEMINI_API_KEY` lives only in `backend/.env` and is never exposed to the browser.
+- **User-scoped database access:** Every protected route verifies the caller's Supabase JWT and queries Postgres with that token. RLS enforces per-user isolation without a `service_role` key.
+- **Deterministic countdowns:** Urgency headlines (such as `LESS THAN 8 DAYS LEFT!`) are computed in Python (`backend/app/services/deadlines.py`) from parsed dates; Gemini receives the chosen headline rather than calculating dates itself.
 
----
+## Prerequisites
 
-## 2. Install the tools (once)
+- **Node.js** 20 LTS or newer (`node --version`)
+- **Python** 3.10 or newer (`python --version`) — on Windows, enable **Add python.exe to PATH** during installation
+- A [Supabase](https://supabase.com) project
+- A [Google AI Studio](https://aistudio.google.com/apikey) API key
 
-1. **Extract the ZIP** somewhere simple, for example `C:\Projects\eagle-ai-post-studio` (Windows) or `~/eagle-ai-post-studio`.
-2. **Node.js** (LTS version 20 or newer): https://nodejs.org. Check with `node --version`.
-3. **Python 3.10 or newer**: https://www.python.org/downloads/. On Windows, tick **"Add python.exe to PATH"** in the installer. Check with `python --version`.
+Extract the project to a path without spaces if possible (for example, `C:\Projects\eagle-ai-post-studio` or `~/eagle-ai-post-studio`).
 
----
+## Setup
 
-## 3. Create a Supabase project
+### 1. Configure Supabase
 
-1. Go to https://supabase.com, sign in and click **New project**. Choose a name, a database password (save it somewhere) and a region near you.
-2. Wait until the project is ready.
-3. Open **Project Settings -> API** (in newer dashboards the keys may be under **API Keys**). Copy:
-   * **Project URL** (looks like `https://abcdxyz.supabase.co`)
-   * the **anon / publishable key** (the *public* one. Do **not** use the `service_role` / secret key anywhere in this project).
-4. Open **Authentication -> URL Configuration** and set **Site URL** to `http://localhost:5173`. Under **Redirect URLs** add `http://localhost:5173/**` (needed so the password-reset e-mail link comes back to the app).
-5. *(Optional, makes testing quicker)* **Authentication -> Providers -> Email**: turn off **Confirm email**. If you keep it on, new users must click the link in their confirmation e-mail before they can sign in.
+1. Create a project in Supabase and wait for provisioning to finish.
+2. Open **Project Settings → API** (or **API Keys**) and copy the **Project URL** and **anon / publishable** key. Never use `service_role` / secret keys here.
+3. Open **Authentication → URL Configuration**:
+   - Set **Site URL** to `http://localhost:5173`.
+   - Add `http://localhost:5173/**` under **Redirect URLs** for password-reset flows.
+4. *(Optional)* Under **Authentication → Providers → Email**, disable **Confirm email** for faster local testing.
 
-## 4. Run the SQL migrations
+### 2. Apply SQL Migrations
 
-1. In Supabase open **SQL Editor -> New query**.
-2. Open the file `supabase/migrations/20260101000001_core_tables.sql` on your computer, copy **everything**, paste it into the editor and press **Run**. Wait for "Success".
-3. Repeat with `20260101000002_content_tables.sql`.
-4. Repeat with `20260101000003_search_view.sql`.
+Open **SQL Editor → New query** in Supabase and run these files **in order** (each script is safe to re-run):
 
-**The order matters** (1, then 2, then 3). Each file can safely be run again.
+1. `supabase/migrations/20260101000001_core_tables.sql`
+2. `supabase/migrations/20260101000002_content_tables.sql`
+3. `supabase/migrations/20260101000003_search_view.sql`
 
-What they create: `profiles`, `user_settings`, `templates`, `opportunities`, `posts`, `generation_history` and a `post_search` view, with UUID keys, foreign keys, `created_at`/`updated_at` (kept current by triggers), indexes, and Row Level Security policies on every table (select / insert / update / delete: own rows only). A trigger creates a profile and default settings automatically when someone signs up.
+These migrations create `profiles`, `user_settings`, `templates`, `opportunities`, `posts`, `generation_history`, and the `post_search` view—complete with UUID primary keys, foreign keys, `created_at`/`updated_at` triggers, indexes, per-user RLS policies, and an auth trigger that provisions a profile and default settings on sign-up.
 
-## 5. Get a Gemini API key
+### 3. Configure Environment Variables
 
-1. Open https://aistudio.google.com/apikey and sign in with a Google account.
-2. Click **Create API key** and copy it.
-3. Keep it private. It goes only into `backend/.env`.
+Run the setup script first (or copy each `.env.example` to `.env`), then fill in the values.
 
-## 6. Configure the environment files
+**`backend/.env`** *(private)*
 
-Run the setup script first (section 7). It creates `backend/.env` and `frontend/.env` from the examples. Then fill them in.
-
-**`backend/.env`** (private)
-```
-SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+```env
+SUPABASE_URL=[https://YOUR-PROJECT.supabase.co](https://YOUR-PROJECT.supabase.co)
 SUPABASE_ANON_KEY=your-anon-or-publishable-key
 GEMINI_API_KEY=your-gemini-key
-GEMINI_MODEL=gemini-2.5-flash
-CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+GEMINI_MODEL=gemini-3.5-flash-lite
+CORS_ORIGINS=http://localhost:5173,[http://127.0.0.1:5173](http://127.0.0.1:5173)
 ```
 
-**`frontend/.env`** (public: everything starting with `VITE_` is visible in the browser)
-```
-VITE_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+**`frontend/.env`** *(public — `VITE_*` variables are bundled into browser code)*
+
+```env
+VITE_SUPABASE_URL=[https://YOUR-PROJECT.supabase.co](https://YOUR-PROJECT.supabase.co)
 VITE_SUPABASE_ANON_KEY=your-anon-or-publishable-key
+VITE_API_URL=http://localhost:8000/api
 ```
 
-`GEMINI_MODEL`: if Google retires a model name, replace it with a current one from https://ai.google.dev/gemini-api/docs/models.
+> If you omit `VITE_API_URL`, the frontend defaults to `/api`. If you set it explicitly, include the `/api` suffix. Check [Gemini models](https://ai.google.dev/gemini-api/docs/models) whenever Google retires a model ID.
 
-## 7. Install and start
+### 4. Install and Run
 
-**Windows:** double-click `setup.bat` (once), fill in the two `.env` files, then double-click `start.bat`.
+**Scripts**
 
-**macOS / Linux:**
-```
+```bash
+# Windows: double-click setup.bat once, edit both .env files, then double-click start.bat
+
+# macOS / Linux
 bash setup.sh
-# fill in backend/.env and frontend/.env
+# edit backend/.env and frontend/.env
 bash start.sh
 ```
 
-**Manual commands** (if you prefer, in two terminals):
-```
-# Terminal 1 - backend
+**Manual (two terminals)**
+
+```bash
+# Terminal 1 — Backend
 cd backend
 python -m venv .venv
-.venv\Scripts\activate            # Windows      (macOS/Linux: source .venv/bin/activate)
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-copy .env.example .env            # Windows      (macOS/Linux: cp .env.example .env)
-python -m uvicorn app.main:app --reload --port 8000
+copy .env.example .env          # macOS/Linux: cp .env.example .env
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
 
-# Terminal 2 - frontend
+```bash
+# Terminal 2 — Frontend
 cd frontend
 npm install
-copy .env.example .env            # Windows      (macOS/Linux: cp .env.example .env)
+copy .env.example .env          # macOS/Linux: cp .env.example .env
 npm run dev
 ```
 
-Open **http://localhost:5173**, create an account and start. To check the backend setup, open **http://localhost:8000/api/health**: it should show `"supabase_configured": true` and `"gemini_configured": true`.
+Open `http://localhost:5173` and create an account. Verify backend configuration at `http://localhost:8000/api/health`—both `"supabase_configured"` and `"gemini_configured"` should be `true`.
 
----
+## Features & Behavior
 
-## 8. Using the app
+- **Generate Post:** Paste raw text; generation triggers ~1.5 seconds after you stop typing (extracting opportunity metadata uses an extra call on first pass), or click **Generate** manually. Edit, copy, or save the output.
+- **AI & App Settings:** Define default structure, style, footer, hashtags, emoji rules, language, and time zone once.
+- **Temporary Instruction:** Per-draft override on the Generate page. Never persisted and never alters saved defaults.
+- **Templates:** Reusable instruction presets (with an optional default) that override base structure and style.
+- **Saved Posts:** Combined search (university, country, scholarship, program, title, body) and filters (university, country, language, type, creation date), sorting, pagination, edit, duplicate, regenerate, and delete. Filter state syncs to the URL.
+- **Post History:** Audit log of source text, generated output, instructions, language, model, and timestamp.
+- **Deadline Tracker:** Groups items into *upcoming*, *due today*, and *expired* from real dates.
 
-* **Generate Post**: paste text. About 1.5 seconds after you stop typing, a post appears. (Reading the opportunity details takes one extra AI call the first time.) Use the **Generate** button any time. Edit the result, **Copy post**, or **Save post**.
-* **Settings** (AI & App Settings): set your default structure, style, footer, hashtags, emoji rules, language and time zone **once**. They are applied to every generation.
-* **Temporary instruction** (Generate page): applies to the current post only, is never saved, and never changes your defaults. Clear the box and the saved defaults apply again.
-* **Templates**: reusable instruction sets; one can be the default. A template overrides the structure/style for posts that use it.
-* **Saved Posts**: search (university, country, scholarship, program, title, text) plus filters (university, country, language, type, creation date) that all work together; sorting; pagination; open, edit, duplicate, regenerate, delete. Filters are kept in the page address.
-* **Post History**: every generation with source, output, instructions, language, model and date.
-* **Deadline Tracker**: upcoming / due today / expired, calculated from real dates.
+### Prompt Grounding & Time Zones
 
-### Accuracy rules built into the AI prompt
-It must use only facts from your text, never invent benefits, dates, links or eligibility, preserve amounts/names/URLs exactly, flag missing information, and never claim an opportunity is verified. Still **always read a post before publishing**: AI can make mistakes.
+- Prompts restrict output to facts present in the pasted source: no fabricated benefits, dates, links, eligibility, or verification claims. Review drafts before publishing.
+- Exact timestamps are stored in UTC; display dates and countdowns use the time zone in Settings (default: `Africa/Addis_Ababa`).
+- Date-only deadlines stay open through the end of that day in the configured time zone; deadlines with a time target that exact instant.
+- When no deadline is detected, the headline falls back to `NEW SCHOLARSHIP OPPORTUNITY!`, and you can enter a date manually in **Opportunity details and deadline**.
 
-### Time zones
-* Exact moments are stored in UTC.
-* Dates and countdowns use the time zone chosen in Settings (default `Africa/Addis_Ababa`).
-* A **date-only** deadline stays open until the end of that day in your time zone. A deadline **with a time** is an exact moment.
-* A deadline is never invented: if none is found, the headline is the neutral `NEW SCHOLARSHIP OPPORTUNITY!` and you can add the date by hand in "Opportunity details and deadline".
+## Testing & Build
 
----
-
-## 9. Run the tests
-
-```
+```bash
+# Backend unit & integration tests (fake DB + fake Gemini)
 cd backend
 python -m pytest -q
 ```
-The tests cover countdown logic, time zones, prompt building (including "temporary instructions do not change saved defaults"), the search/filter query builder, the generation workflow with a fake database and fake Gemini, and that protected API routes reject missing tokens.
 
-Frontend type-check and build:
-```
+Covers countdown logic, time zones, prompt assembly (including isolation of temporary instructions), search/filter query building, generation flow, and auth rejection on protected routes.
+
+```bash
+# Frontend type-check & production bundle
 cd frontend
 npm run build
 ```
 
----
+## Security
 
-## 10. Troubleshooting
+- `.env` files are gitignored—never commit or share them.
+- Keep `GEMINI_API_KEY` out of `frontend/.env`, and never use a Supabase `service_role` key in this app.
+- Backend guards enforce a 30-character minimum and 20,000-character maximum on source text, plus a 1,000-character cap on temporary instructions.
+- Pasted text is delimited as untrusted data rather than system instructions.
 
-| Problem | Fix |
-|---|---|
-| `python` / `node` is not recognized | Reinstall and tick "Add to PATH", then open a **new** terminal. |
-| Login page shows "Supabase is not configured" | Fill `frontend/.env`, then stop and restart the frontend (`.env` is only read at start). |
-| "Cannot reach the server" in the app | The backend is not running. Start it, then open `http://localhost:8000/api/health`. |
-| Error mentioning migrations / "database is not set up correctly" | Run all three SQL files, in order. |
-| "The AI service is not configured" | `GEMINI_API_KEY` is empty in `backend/.env`. Restart the backend after editing. |
-| "The AI service rejected the server's API key" | The key is wrong or disabled. Create a new one. |
-| "AI usage limit was reached" (429) | The free Gemini quota is used up. Wait a minute or use another model name. |
-| Model not found | Change `GEMINI_MODEL` to a current model name. |
-| Password-reset link does not work | Add `http://localhost:5173/**` under Supabase Authentication -> URL Configuration. |
-| Sign-up works but sign-in says "Email not confirmed" | Click the link in the confirmation e-mail, or turn off "Confirm email" in Supabase. |
-| CORS error in the browser console | Put the exact website address in `CORS_ORIGINS` (backend) and restart. |
-| Amharic letters look like boxes | Your browser needs an Ethiopic font. The app loads Noto Sans Ethiopic from Google Fonts, so check your internet connection. |
-| `Port already in use` | Close the old terminal windows or stop the other program using port 8000 / 5173. |
-| PowerShell blocks the venv activation | Use Command Prompt, or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. |
+## Troubleshooting
 
-## 11. Security notes
+| Symptom | Resolution |
+| --- | --- |
+| `python` or `node` not recognized | Reinstall with `PATH` enabled, then open a new terminal. |
+| `"Supabase is not configured"` | Fill `frontend/.env` and restart Vite (`.env` loads at startup). |
+| `"Cannot reach the server"` | Start Uvicorn and check `http://localhost:8000/api/health`. |
+| `404 Not Found` on Dashboard | Ensure `VITE_API_URL` ends with `/api` (restart Vite) and all 3 migrations have run. |
+| Migration / schema error | Run migrations `1`, `2`, and `3` in order in Supabase SQL Editor. |
+| `"The AI service is not configured"` | Set `GEMINI_API_KEY` in `backend/.env` and restart Uvicorn. |
+| API key rejected | Verify the key is active and enabled in Google AI Studio. |
+| `429` quota error | Wait briefly for rate limits to reset or switch `GEMINI_MODEL`. |
+| `502` / model `NOT_FOUND` | Update `GEMINI_MODEL` in `backend/.env` to a current model and restart Uvicorn. |
+| Password-reset link fails | Add `http://localhost:5173/**` under Supabase **Authentication → URL Configuration**. |
+| `"Email not confirmed"` on sign-in | Open the confirmation email or turn off **Confirm email** in Supabase. |
+| Browser CORS error | Add the exact frontend origin to `CORS_ORIGINS` in `backend/.env` and restart Uvicorn. |
+| Amharic renders as boxes | Check internet access so *Noto Sans Ethiopic* loads from Google Fonts, or install an Ethiopic font. |
+| Port `8000` or `5173` already in use | Stop existing Uvicorn/Vite processes (omit `--reload` on Windows if reloader workers linger). |
+| PowerShell blocks venv activation | Use Command Prompt, or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. |
 
-* `.env` files are in `.gitignore`. Never commit or share them.
-* Never put `GEMINI_API_KEY` or a Supabase `service_role` key in the frontend.
-* Backend limits: source text 20,000 characters, temporary instruction 1,000, minimum 30 characters before the AI is called.
-* The pasted source text is treated as data, not as instructions, in the AI prompt.
+## Project Structure
 
-## 12. Project layout
-
+```text
+backend/
+  app/
+    api/          # FastAPI route handlers
+    core/         # Configuration & JWT verification
+    database/     # User-scoped Supabase client
+    schemas/      # Pydantic request/response models
+    services/     # Prompt builder, deadlines, Gemini client
+  tests/          # Pytest suite
+frontend/
+  src/            # pages, components, layouts, hooks, services, context, types, utils
+supabase/
+  migrations/     # 3 ordered SQL migration files
 ```
-backend/app/   api/ (routes)  core/ (config, auth)  schemas/ (Pydantic)  services/ (logic, Gemini)  database/ (Supabase client)
-backend/tests/ pytest tests
-frontend/src/  pages/ components/ layouts/ hooks/ services/ context/ types/ utils/
-supabase/migrations/  3 SQL files (run in order)
-```
-#   P o s t G e n e r a t o r  
- 
