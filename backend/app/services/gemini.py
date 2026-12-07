@@ -7,11 +7,47 @@ from __future__ import annotations
 import asyncio
 import logging
 
+import httpx
+
 from app.core.config import get_settings
 from app.core.errors import AppError
 
 log = logging.getLogger(__name__)
 _client = None
+
+
+def _status_code(exc: Exception) -> int | None:
+    for attribute in ("code", "status_code"):
+        value = getattr(exc, attribute, None)
+        if isinstance(value, int):
+            return value
+        if isinstance(value, str) and value.isdigit():
+            return int(value)
+    return None
+
+
+def _raise_request_error(exc: Exception) -> None:
+    status_code = _status_code(exc)
+    error_type = type(exc).__name__
+    log.error("Gemini request failed (error_type=%s, status_code=%s)", error_type, status_code)
+
+    message = str(exc).casefold()
+    if status_code in (401, 403) or any(
+        phrase in message
+        for phrase in ("invalid api key", "api key not valid", "unauthenticated", "permission denied")
+    ):
+        raise AppError("Gemini authentication failed. Verify the configured GEMINI_API_KEY.", 503) from exc
+    if status_code == 404 or "not_found" in message or "model not found" in message:
+        raise AppError("The configured Gemini model is unavailable. Verify the GEMINI_MODEL setting.", 503) from exc
+    if status_code == 429 or any(
+        phrase in message for phrase in ("resource_exhausted", "quota", "rate limit")
+    ):
+        raise AppError("The Gemini usage limit was reached. Please wait and try again.", 429) from exc
+    if isinstance(exc, httpx.TimeoutException):
+        raise AppError("Gemini timed out while processing the request. Please try again.", 504) from exc
+    if isinstance(exc, httpx.TransportError):
+        raise AppError("Could not reach Gemini. Please try again shortly.", 503) from exc
+    raise AppError("Gemini could not complete the request. Please try again.", 502) from exc
 
 
 def _get_client():
@@ -59,13 +95,7 @@ async def generate_text(
     except AppError:
         raise
     except Exception as exc:  # the SDK raises several different error types
-        log.exception("Gemini request failed")
-        message = str(exc).lower()
-        if "api key" in message or "permission" in message or "401" in message or "403" in message:
-            raise AppError("The AI service rejected the server's API key. Check GEMINI_API_KEY.", 502) from exc
-        if "429" in message or "quota" in message or "resource_exhausted" in message:
-            raise AppError("The AI usage limit was reached. Please wait a moment and try again.", 429) from exc
-        raise AppError("The AI service returned an error. Please try again.", 502) from exc
+        _raise_request_error(exc)
 
     text = (response.text or "").strip()
     if not text:
