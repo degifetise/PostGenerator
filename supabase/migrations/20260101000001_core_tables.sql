@@ -1,10 +1,4 @@
--- =====================================================================
--- EAGLE AI POST STUDIO — Migration 1 of 3: helpers, profiles, templates,
--- user_settings.
--- Run the three migration files IN ORDER in the Supabase SQL Editor.
--- =====================================================================
 
--- Shared trigger function: keeps updated_at current on every UPDATE.
 create or replace function public.set_updated_at()
 returns trigger
 language plpgsql
@@ -94,14 +88,10 @@ create policy "templates_update_own" on public.templates
   with check ((select auth.uid()) = user_id);
 
 drop policy if exists "templates_delete_own" on public.templates;
-create policy "templates_delete_own" on public.templates
+create policy "templates_delete_own" on public.templatese
   for delete to authenticated using ((select auth.uid()) = user_id);
 
--- ---------------------------------------------------------------------
--- user_settings (saved default instructions + app preferences)
--- NOTE: no API keys are stored here. The Gemini key lives in backend/.env.
--- The column defaults below mirror backend/app/models/defaults.py.
--- ---------------------------------------------------------------------
+
 create table if not exists public.user_settings (
   id                    uuid primary key default gen_random_uuid(),
   user_id               uuid not null unique references auth.users (id) on delete cascade,
