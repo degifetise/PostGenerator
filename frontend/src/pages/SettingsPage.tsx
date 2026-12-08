@@ -312,10 +312,6 @@ export function SettingsPage() {
               Generate automatically 1.5 seconds after I stop typing
             </label>
           </div>
-<<<<<<< HEAD
-=======
-        
->>>>>>> 9bc81c8b8ec856aa9f5b0cedf38817ca5b248df7
         </Section>
 
         <div className="sticky bottom-3 flex justify-end">
