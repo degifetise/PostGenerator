@@ -221,10 +221,7 @@ export function SettingsPage() {
               Generate automatically 1.5 seconds after I stop typing
             </label>
           </div>
-          <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
-            The Gemini API key is not entered here. It is kept on the server in <code>backend/.env</code> so it can never
-            be seen in the browser.
-          </p>
+        
         </Section>
 
         <div className="sticky bottom-3 flex justify-end">
