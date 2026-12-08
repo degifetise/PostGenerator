@@ -55,8 +55,9 @@ Open **SQL Editor → New query** in Supabase and run these files **in order** (
 1. `supabase/migrations/20260101000001_core_tables.sql`
 2. `supabase/migrations/20260101000002_content_tables.sql`
 3. `supabase/migrations/20260101000003_search_view.sql`
+4. `supabase/migrations/20261208_discovery_inbox.sql`
 
-These migrations create `profiles`, `user_settings`, `templates`, `opportunities`, `posts`, `generation_history`, and the `post_search` view—complete with UUID primary keys, foreign keys, `created_at`/`updated_at` triggers, indexes, per-user RLS policies, and an auth trigger that provisions a profile and default settings on sign-up.
+These migrations create `profiles`, `user_settings`, `templates`, `opportunities`, `posts`, `generation_history`, the `post_search` view, and the per-user `discovered_opportunities` inbox—complete with UUID primary keys, foreign keys, indexes, per-user RLS policies, and an auth trigger that provisions a profile and default settings on sign-up.
 
 ### 3. Configure Environment Variables
 
@@ -67,10 +68,18 @@ Run the setup script first (or copy each `.env.example` to `.env`), then fill in
 ```env
 SUPABASE_URL=[https://YOUR-PROJECT.supabase.co](https://YOUR-PROJECT.supabase.co)
 SUPABASE_ANON_KEY=your-anon-or-publishable-key
+SUPABASE_SERVICE_ROLE_KEY=your-private-service-role-key
 GEMINI_API_KEY=your-gemini-key
 GEMINI_MODEL=gemini-3.5-flash-lite
+CRON_SECRET=a-long-random-secret
+RESEND_API_KEY=your-resend-api-key
+ADMIN_EMAIL=alerts@example.com
+# Optional; use a sender verified in your Resend account.
+RESEND_FROM_EMAIL=Eagle AI Post Studio <alerts@example.com>
 CORS_ORIGINS=http://localhost:5173,[http://127.0.0.1:5173](http://127.0.0.1:5173)
 ```
+
+Keep the service-role key, cron secret, and Resend key only in the backend environment. Add `BACKEND_URL` and `CRON_SECRET` as GitHub Actions repository secrets; the workflow calls the backend at 06:00, 12:00, and 18:00 East Africa Time. The authenticated frontend uses Supabase Realtime and requires no additional public key.
 
 **`frontend/.env`** *(public — `VITE_*` variables are bundled into browser code)*
 

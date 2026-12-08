@@ -125,7 +125,7 @@ export function PostDialog({
           </div>
         ) : (
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
               <CountdownBadge countdown={post.countdown} />
               <span>Created {formatDateTime(post.created_at, tz)}</span>
               <span>-</span>
@@ -156,24 +156,24 @@ export function PostDialog({
                 Post content
               </label>
               <textarea id="pd-content" className="input min-h-[300px] resize-y" value={content} onChange={(e) => setContent(e.target.value)} />
-              <p className="mt-1 text-xs text-slate-500">{content.length.toLocaleString()} / 4096 characters (Telegram limit)</p>
+              <p className="mt-1 text-xs text-muted">{content.length.toLocaleString()} / 4096 characters (Telegram limit)</p>
             </div>
 
-            <details className="rounded-lg border border-slate-200 p-3">
-              <summary className="cursor-pointer text-sm font-semibold text-navy-900">Opportunity details</summary>
+            <details className="rounded-lg border border-line p-3">
+              <summary className="cursor-pointer text-sm font-semibold text-ink">Opportunity details</summary>
               <div className="mt-3">
                 <MetadataForm value={meta} onChange={setMeta} timezone={tz} />
               </div>
             </details>
 
             {post.source_text && (
-              <details className="rounded-lg border border-slate-200 p-3">
-                <summary className="cursor-pointer text-sm font-semibold text-navy-900">Original source text</summary>
-                <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-xs text-slate-600">{post.source_text}</pre>
+              <details className="rounded-lg border border-line p-3">
+                <summary className="cursor-pointer text-sm font-semibold text-ink">Original source text</summary>
+                <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-xs text-muted">{post.source_text}</pre>
               </details>
             )}
 
-            <div className="rounded-lg bg-slate-50 p-3">
+            <div className="rounded-lg bg-surface-2 p-3">
               <label className="label" htmlFor="pd-regen">
                 Regenerate with Gemini (optional temporary instruction)
               </label>
@@ -195,12 +195,12 @@ export function PostDialog({
                   {regenerate.isPending ? <Spinner /> : <RefreshCw className="h-4 w-4" />} Regenerate
                 </button>
               </div>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-muted">
                 Uses the saved opportunity details. The new text only replaces the old one after you press Save changes.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-4">
+            <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
               <button className="btn-primary" onClick={() => save.mutate()} disabled={busy || !dirty || !title.trim() || !content.trim()}>
                 {save.isPending ? <Spinner /> : <Save className="h-4 w-4" />} Save changes
               </button>

@@ -16,6 +16,7 @@ from app.api import health, overview, posts, settings
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.database.http import close_http_client
+from app.routers import discovery
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("eagle")
@@ -28,8 +29,17 @@ async def lifespan(_: FastAPI):
         log.warning("SUPABASE_URL / SUPABASE_ANON_KEY are not set in backend/.env")
     if not cfg.gemini_configured:
         log.warning("GEMINI_API_KEY is not set in backend/.env - post generation will not work")
-    yield
-    await close_http_client()
+    if not cfg.supabase_admin_configured:
+        log.warning("SUPABASE_SERVICE_ROLE_KEY is not set - scheduled scholarship discovery will not work")
+    if not cfg.cron_secret:
+        log.warning("CRON_SECRET is not set - scheduled scholarship discovery cannot be triggered")
+    try:
+        yield
+    finally:
+        try:
+            await close_http_client()
+        except Exception:
+            log.exception("Failed to close the shared HTTP client during shutdown.")
 
 
 app = FastAPI(title="Eagle AI Post Studio API", version="1.0.0", lifespan=lifespan)
@@ -56,3 +66,4 @@ async def unhandled_error_handler(_: Request, exc: Exception) -> JSONResponse:
 
 for router in (health.router, settings.router, posts.router, overview.router):
     app.include_router(router, prefix="/api")
+app.include_router(discovery.router, prefix="/api")

@@ -72,7 +72,7 @@ export function Templates() {
         }
       />
 
-      <div className="mb-5 rounded-lg border border-gold-200 bg-gold-50 p-3 text-sm text-gold-900">
+      <div className="mb-5 rounded-lg border border-gold-200 bg-accent-soft p-3 text-sm text-accent">
         Your <strong>default instructions</strong> (structure, style, footer, hashtags) are set once under{' '}
         <strong>AI &amp; App Settings</strong>. A template overrides the structure, style and extra instructions for the
         posts that use it. Leave a template field empty to keep your saved default for that part.
@@ -81,7 +81,7 @@ export function Templates() {
       {error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : isLoading ? (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="stagger grid gap-4 md:grid-cols-2">
           <CardSkeleton />
           <CardSkeleton />
         </div>
@@ -101,15 +101,15 @@ export function Templates() {
           {data.map((t) => (
             <article key={t.id} className="card flex flex-col p-5">
               <div className="flex items-start justify-between gap-2">
-                <h3 className="font-semibold text-navy-900">{t.name}</h3>
+                <h3 className="font-semibold text-ink">{t.name}</h3>
                 {t.is_default && (
-                  <span className="badge bg-gold-100 text-gold-800">
+                  <span className="badge bg-accent-soft text-accent">
                     <Star className="h-3 w-3" /> Default
                   </span>
                 )}
               </div>
-              {t.description && <p className="mt-1 text-sm text-slate-600">{t.description}</p>}
-              <p className="mt-2 line-clamp-3 flex-1 whitespace-pre-line text-xs text-slate-500">
+              {t.description && <p className="mt-1 text-sm text-muted">{t.description}</p>}
+              <p className="mt-2 line-clamp-3 flex-1 whitespace-pre-line text-xs text-muted">
                 {t.instructions || t.post_structure || t.writing_style || 'Uses your saved defaults.'}
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
@@ -224,7 +224,7 @@ function TemplateDialog({
           <textarea id="t-inst" rows={3} className="input" {...register('instructions')} />
         </div>
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" className="h-4 w-4 rounded border-slate-300" {...register('is_default')} />
+          <input type="checkbox" className="h-4 w-4 rounded border-line" {...register('is_default')} />
           Use this template by default
         </label>
         <div className="flex justify-end gap-2">

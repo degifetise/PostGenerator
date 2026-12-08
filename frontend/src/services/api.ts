@@ -51,8 +51,14 @@ function errorText(payload: unknown): string {
 }
 
 async function request<T>(path: string, { method = 'GET', body, query, signal }: Options = {}): Promise<T> {
-  const { data } = await supabase.auth.getSession()
-  const token = data.session?.access_token
+  let token: string | undefined
+  try {
+    const { data, error } = await supabase.auth.getSession()
+    if (error) throw error
+    token = data.session?.access_token
+  } catch {
+    throw new ApiError('Could not read your sign-in session. Check your connection and try again.', 0)
+  }
 
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(query ?? {})) {
@@ -90,6 +96,9 @@ async function request<T>(path: string, { method = 'GET', body, query, signal }:
 
 export const api = {
   health: () => request<{ status: string; supabase_configured: boolean; gemini_configured: boolean }>('/health'),
+
+  // scholarship discovery
+  runDiscovery: () => request<{ status: string }>('/discovery/run-manual', { method: 'POST' }),
 
   // settings + profile
   getSettings: () => request<Settings>('/settings'),

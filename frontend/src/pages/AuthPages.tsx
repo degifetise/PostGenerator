@@ -52,8 +52,8 @@ export function Login() {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
       <div>
-        <h1 className="text-xl font-bold text-navy-900">Welcome back</h1>
-        <p className="text-sm text-slate-500">Sign in to your studio.</p>
+        <h1 className="text-xl font-bold text-ink">Welcome back</h1>
+        <p className="text-sm text-muted">Sign in to your studio.</p>
       </div>
       <Field label="E-mail" error={errors.email?.message}>
         <input type="email" autoComplete="email" className="input" {...register('email')} />
@@ -62,16 +62,16 @@ export function Login() {
         <input type="password" autoComplete="current-password" className="input" {...register('password')} />
       </Field>
       <div className="text-right">
-        <Link to="/forgot-password" className="text-xs font-semibold text-gold-700 hover:underline">
+        <Link to="/forgot-password" className="text-xs font-semibold text-accent hover:underline">
           Forgot password?
         </Link>
       </div>
       <button className="btn-primary w-full" disabled={isSubmitting}>
         {isSubmitting && <Spinner />} Sign in
       </button>
-      <p className="text-center text-sm text-slate-500">
+      <p className="text-center text-sm text-muted">
         New here?{' '}
-        <Link to="/signup" className="font-semibold text-gold-700 hover:underline">
+        <Link to="/signup" className="font-semibold text-accent hover:underline">
           Create an account
         </Link>
       </p>
@@ -114,8 +114,8 @@ export function Signup() {
     return (
       <div className="space-y-3 text-center">
         <MailCheck className="mx-auto h-10 w-10 text-gold-600" />
-        <h1 className="text-xl font-bold text-navy-900">Check your e-mail</h1>
-        <p className="text-sm text-slate-600">
+        <h1 className="text-xl font-bold text-ink">Check your e-mail</h1>
+        <p className="text-sm text-muted">
           We sent a confirmation link. Open it, then come back and sign in.
         </p>
         <Link to="/login" className="btn-primary">
@@ -128,8 +128,8 @@ export function Signup() {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
       <div>
-        <h1 className="text-xl font-bold text-navy-900">Create your account</h1>
-        <p className="text-sm text-slate-500">Paste. Generate. Copy. Publish.</p>
+        <h1 className="text-xl font-bold text-ink">Create your account</h1>
+        <p className="text-sm text-muted">Paste. Generate. Copy. Publish.</p>
       </div>
       <Field label="Full name" error={errors.full_name?.message}>
         <input autoComplete="name" className="input" {...register('full_name')} />
@@ -146,9 +146,9 @@ export function Signup() {
       <button className="btn-primary w-full" disabled={isSubmitting}>
         {isSubmitting && <Spinner />} Create account
       </button>
-      <p className="text-center text-sm text-slate-500">
+      <p className="text-center text-sm text-muted">
         Already have an account?{' '}
-        <Link to="/login" className="font-semibold text-gold-700 hover:underline">
+        <Link to="/login" className="font-semibold text-accent hover:underline">
           Sign in
         </Link>
       </p>
@@ -182,8 +182,8 @@ export function ForgotPassword() {
     return (
       <div className="space-y-3 text-center">
         <MailCheck className="mx-auto h-10 w-10 text-gold-600" />
-        <h1 className="text-xl font-bold text-navy-900">Check your e-mail</h1>
-        <p className="text-sm text-slate-600">If an account exists for that address, a reset link is on its way.</p>
+        <h1 className="text-xl font-bold text-ink">Check your e-mail</h1>
+        <p className="text-sm text-muted">If an account exists for that address, a reset link is on its way.</p>
         <Link to="/login" className="btn-outline">
           Back to sign in
         </Link>
@@ -194,8 +194,8 @@ export function ForgotPassword() {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
       <div>
-        <h1 className="text-xl font-bold text-navy-900">Reset your password</h1>
-        <p className="text-sm text-slate-500">We will e-mail you a reset link.</p>
+        <h1 className="text-xl font-bold text-ink">Reset your password</h1>
+        <p className="text-sm text-muted">We will e-mail you a reset link.</p>
       </div>
       <Field label="E-mail" error={errors.email?.message}>
         <input type="email" autoComplete="email" className="input" {...register('email')} />
@@ -204,7 +204,7 @@ export function ForgotPassword() {
         {isSubmitting && <Spinner />} Send reset link
       </button>
       <p className="text-center text-sm">
-        <Link to="/login" className="font-semibold text-gold-700 hover:underline">
+        <Link to="/login" className="font-semibold text-accent hover:underline">
           Back to sign in
         </Link>
       </p>
@@ -250,8 +250,8 @@ export function ResetPassword() {
   if (!session) {
     return (
       <div className="space-y-3 text-center">
-        <h1 className="text-xl font-bold text-navy-900">Reset link expired</h1>
-        <p className="text-sm text-slate-600">Open the link from your e-mail again, or request a new one.</p>
+        <h1 className="text-xl font-bold text-ink">Reset link expired</h1>
+        <p className="text-sm text-muted">Open the link from your e-mail again, or request a new one.</p>
         <Link to="/forgot-password" className="btn-primary">
           Request a new link
         </Link>
@@ -262,7 +262,7 @@ export function ResetPassword() {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
       <div>
-        <h1 className="text-xl font-bold text-navy-900">Choose a new password</h1>
+        <h1 className="text-xl font-bold text-ink">Choose a new password</h1>
       </div>
       <Field label="New password" error={errors.password?.message}>
         <input type="password" autoComplete="new-password" className="input" {...register('password')} />

@@ -34,6 +34,7 @@ export function GeneratePost() {
   const [title, setTitle] = useState('')
   const [metaForm, setMetaForm] = useState<MetaForm>(emptyMetaForm)
   const [loading, setLoading] = useState(false)
+  const [revealing, setRevealing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [savedPostId, setSavedPostId] = useState<string | null>(null)
@@ -43,6 +44,16 @@ export function GeneratePost() {
   const abortRef = useRef<AbortController | null>(null)
   const lastSignature = useRef('') // identical inputs are never sent twice
   const metaSource = useRef('') // the source text the current metadata was read from
+
+  useEffect(() => {
+    if (!result || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setRevealing(false)
+      return
+    }
+    setRevealing(true)
+    const timeout = window.setTimeout(() => setRevealing(false), 600)
+    return () => window.clearTimeout(timeout)
+  }, [result])
 
   const debouncedSource = useDebounce(source, DEBOUNCE_MS)
   const debouncedTemp = useDebounce(temp, DEBOUNCE_MS)
@@ -171,7 +182,7 @@ export function GeneratePost() {
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         {/* ------------------------------ INPUT ------------------------------ */}
         <section className="card space-y-4 p-5">
           <div>
@@ -186,7 +197,7 @@ export function GeneratePost() {
               maxLength={20000}
               onChange={(e) => setSource(e.target.value)}
             />
-            <div className="mt-1 flex justify-between text-xs text-slate-500">
+            <div className="mt-1 flex justify-between text-xs text-muted">
               <span>
                 {source.trim().length < MIN_CHARS
                   ? `At least ${MIN_CHARS} characters needed`
@@ -210,7 +221,7 @@ export function GeneratePost() {
               maxLength={1000}
               onChange={(e) => setTemp(e.target.value)}
             />
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-muted">
               Never saved. Your saved defaults are used again as soon as you clear this box.
             </p>
           </div>
@@ -257,7 +268,7 @@ export function GeneratePost() {
             <button className="btn-gold" onClick={() => void runRef.current(true)} disabled={loading}>
               {loading ? <Spinner /> : <Sparkles className="h-4 w-4" />} Generate
             </button>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-muted">
               {settings?.auto_generate === false
                 ? 'Automatic generation is off (see Settings).'
                 : 'Generates automatically 1.5 seconds after you stop typing.'}
@@ -268,7 +279,7 @@ export function GeneratePost() {
         {/* ------------------------------ OUTPUT ----------------------------- */}
         <section className="card space-y-4 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold text-navy-900">Your Telegram post</h2>
+            <h2 className="font-semibold text-ink">Your Telegram post</h2>
             <div className="flex items-center gap-2">
               {result && <CountdownBadge countdown={result.countdown} />}
               {result && <LangBadge lang={result.language} />}
@@ -288,17 +299,26 @@ export function GeneratePost() {
           )}
 
           {loading && !result ? (
-            <div className="space-y-2" role="status" aria-label="Generating">
+            <div className="space-y-3" role="status" aria-label="Generating">
+              <p className="flex items-center gap-2 text-sm font-medium text-accent">
+                <Spinner /> Gemini is writing...
+              </p>
               {[...Array(8)].map((_, i) => (
                 <Skeleton key={i} className={`h-4 ${i % 3 === 2 ? 'w-2/3' : 'w-full'}`} />
               ))}
             </div>
           ) : !result ? (
-            <div className="rounded-lg border border-dashed border-slate-300 px-4 py-14 text-center text-sm text-slate-500">
+            <div className="rounded-lg border border-dashed border-line px-4 py-14 text-center text-sm text-muted">
               Your generated post will appear here.
             </div>
           ) : (
-            <>
+            <div className="page-enter space-y-4">
+              {loading && (
+                <div className="flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2 text-xs text-muted" role="status">
+                  <Spinner className="h-3.5 w-3.5" /> Gemini is writing...
+                  <Skeleton className="ml-auto h-2 w-16" />
+                </div>
+              )}
               <div>
                 <label className="label" htmlFor="title">
                   Title (used in Saved Posts)
@@ -306,21 +326,39 @@ export function GeneratePost() {
                 <input id="title" className="input" value={title} maxLength={300} onChange={(e) => setTitle(e.target.value)} />
               </div>
               <div className="relative">
-                {loading && (
-                  <div className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-navy-900 px-2.5 py-1 text-xs text-white">
-                    <Spinner className="h-3 w-3" /> Updating...
-                  </div>
-                )}
-                <label className="label" htmlFor="content">
-                  Edit before you copy
-                </label>
-                <textarea
-                  id="content"
-                  className="input min-h-[360px] resize-y font-sans"
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                />
-                <p className={`mt-1 text-xs ${tooLong ? 'font-semibold text-red-600' : 'text-slate-500'}`}>
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="label !mb-0" htmlFor="content">
+                    Edit before you copy
+                  </label>
+                  {revealing && (
+                    <button type="button" className="text-xs font-semibold text-accent hover:underline" onClick={() => setRevealing(false)}>
+                      Skip reveal
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <textarea
+                    id="content"
+                    className={`input min-h-[360px] resize-y font-sans ${revealing ? 'text-transparent caret-transparent' : ''}`}
+                    value={content}
+                    onFocus={() => setRevealing(false)}
+                    onChange={(e) => setContent(e.target.value)}
+                  />
+                  {revealing && (
+                    <div className="result-reveal pointer-events-none absolute inset-0 px-3 py-2.5 text-sm text-ink" aria-hidden="true">
+                      {content.split(/\r?\n/).map((line, index) => (
+                        <span
+                          key={index}
+                          className="result-line"
+                          style={{ animationDelay: `${Math.min(index * 35, 350)}ms` }}
+                        >
+                          {line || '\u00a0'}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <p className={`mt-1 text-xs ${tooLong ? 'counter-warning font-semibold text-red-600' : 'text-muted'}`}>
                   {content.length.toLocaleString()} / {TELEGRAM_LIMIT} characters (Telegram limit)
                 </p>
               </div>
@@ -340,17 +378,17 @@ export function GeneratePost() {
                 </ul>
               )}
               {result.missing_info.length > 0 && (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted">
                   Not found in the source: <span className="font-medium">{result.missing_info.join(', ')}</span>. The post
                   says so instead of guessing.
                 </p>
               )}
 
-              <details className="rounded-lg border border-slate-200 p-3">
-                <summary className="cursor-pointer text-sm font-semibold text-navy-900">
+              <details className="rounded-lg border border-line p-3">
+                <summary className="cursor-pointer text-sm font-semibold text-ink">
                   Opportunity details and deadline
                 </summary>
-                <p className="mb-3 mt-2 text-xs text-slate-500">
+                <p className="mb-3 mt-2 text-xs text-muted">
                   Read from your text by the AI. Fix anything that is wrong, then press the button below - the headline
                   and countdown are recalculated from the real date. These details power search, filters and the
                   deadline tracker.
@@ -360,7 +398,7 @@ export function GeneratePost() {
                   <Sparkles className="h-3.5 w-3.5" /> Apply details and regenerate
                 </button>
               </details>
-            </>
+            </div>
           )}
         </section>
       </div>

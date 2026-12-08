@@ -39,7 +39,7 @@ export function MetadataForm({
           />
         </div>
       ))}
-      <p className="text-xs text-slate-500 sm:col-span-2">
+      <p className="text-xs text-muted sm:col-span-2">
         Deadline times are in your time zone{timezone ? ` (${timezone})` : ''}. Leave the time empty for a date-only
         deadline, which stays open until the end of that day.
       </p>

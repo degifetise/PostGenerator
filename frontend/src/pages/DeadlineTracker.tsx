@@ -45,10 +45,10 @@ export function DeadlineTracker() {
             role="tab"
             aria-selected={filter === tab.id}
             onClick={() => setFilter(tab.id)}
-            className={`btn btn-sm ${filter === tab.id ? 'bg-navy-900 text-white' : 'border border-slate-300 bg-white text-navy-900 hover:bg-slate-50'}`}
+            className={`btn btn-sm ${filter === tab.id ? 'bg-navy-900 text-white' : 'border border-line bg-surface text-ink hover:bg-surface-2'}`}
           >
             {tab.label}
-            {data?.counts && <span className="rounded-full bg-white/20 px-1.5 text-[10px]">{data.counts[tab.id] ?? 0}</span>}
+            {data?.counts && <span className="rounded-full bg-surface/20 px-1.5 text-[10px]">{data.counts[tab.id] ?? 0}</span>}
           </button>
         ))}
       </div>
@@ -70,7 +70,7 @@ export function DeadlineTracker() {
       ) : (
         <div className="card overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <thead className="border-b border-line bg-surface-2 text-xs uppercase tracking-wide text-muted">
               <tr>
                 <th className="px-4 py-3">University</th>
                 <th className="px-4 py-3">Scholarship</th>
@@ -81,10 +81,10 @@ export function DeadlineTracker() {
                 <th className="px-4 py-3">Saved post</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-line">
               {data.items.map((d) => (
-                <tr key={d.opportunity_id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-medium text-navy-900">{d.university ?? '-'}</td>
+                <tr key={d.opportunity_id} className="hover:bg-surface-2">
+                  <td className="px-4 py-3 font-medium text-ink">{d.university ?? '-'}</td>
                   <td className="px-4 py-3">{d.scholarship_name || d.program_name || '-'}</td>
                   <td className="px-4 py-3">{d.country ?? '-'}</td>
                   <td className="whitespace-nowrap px-4 py-3">
@@ -97,7 +97,7 @@ export function DeadlineTracker() {
                   <td className="px-4 py-3">{STATUS_TEXT[d.countdown.status]}</td>
                   <td className="px-4 py-3">
                     {d.post_id ? (
-                      <Link to="/posts" state={{ openPostId: d.post_id }} className="font-medium text-gold-700 hover:underline">
+                      <Link to="/posts" state={{ openPostId: d.post_id }} className="font-medium text-accent hover:underline">
                         {d.post_title ?? 'Open post'}
                       </Link>
                     ) : (

@@ -59,19 +59,19 @@ export function PostHistory() {
         />
       ) : (
         <>
-          <ul className={`space-y-3 ${isPlaceholderData ? 'opacity-60' : ''}`}>
+          <ul className={`stagger space-y-3 ${isPlaceholderData ? 'opacity-60' : ''}`}>
             {data.items.map((item) => (
               <li key={item.id} className="card p-4">
-                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                   <LangBadge lang={item.language} />
                   <span>{formatDateTime(item.created_at, tz)}</span>
                   {item.ai_model && <span>- {item.ai_model}</span>}
                   {item.post_id && <span className="badge bg-green-100 text-green-800">Saved post</span>}
                   {item.instructions_used.temporary_instruction && (
-                    <span className="badge bg-gold-50 text-gold-800">Temporary instruction used</span>
+                    <span className="badge bg-accent-soft text-accent">Temporary instruction used</span>
                   )}
                 </div>
-                <p className="mt-2 line-clamp-3 whitespace-pre-line text-sm text-navy-900">{item.output_text}</p>
+                <p className="mt-2 line-clamp-3 whitespace-pre-line text-sm text-ink">{item.output_text}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button className="btn-primary btn-sm" onClick={() => setSelected(item)}>
                     Review
@@ -94,7 +94,7 @@ export function PostHistory() {
               <button className="btn-outline btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
                 <ChevronLeft className="h-4 w-4" /> Previous
               </button>
-              <span className="text-sm text-slate-600">
+              <span className="text-sm text-muted">
                 Page {page} of {pages}
               </span>
               <button className="btn-outline btn-sm" disabled={page >= pages} onClick={() => setPage(page + 1)}>
@@ -124,11 +124,11 @@ export function PostHistory() {
                 <span className="label !mb-0">Generated post</span>
                 <CopyButton text={selected.output_text} small />
               </div>
-              <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-3 font-sans text-sm text-navy-900">{selected.output_text}</pre>
+              <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-surface-2 p-3 font-sans text-sm text-ink">{selected.output_text}</pre>
             </div>
             <div>
               <span className="label">Original source</span>
-              <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-3 font-sans text-xs text-slate-600">{selected.source_text}</pre>
+              <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-lg bg-surface-2 p-3 font-sans text-xs text-muted">{selected.source_text}</pre>
             </div>
           </div>
         )}
@@ -150,7 +150,7 @@ function Info({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <div className="label !mb-0">{label}</div>
-      <div className="text-navy-900">{value}</div>
+      <div className="text-ink">{value}</div>
     </div>
   )
 }

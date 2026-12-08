@@ -9,7 +9,7 @@ export function ProtectedRoute() {
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center text-navy-700">
+      <div className="flex h-screen items-center justify-center text-ink">
         <Spinner className="h-6 w-6" />
       </div>
     )

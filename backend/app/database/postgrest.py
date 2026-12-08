@@ -1,9 +1,8 @@
 """A small client for Supabase's REST API (PostgREST).
 
-IMPORTANT FOR SECURITY: every request is sent with the signed-in user's own
-access token. The database therefore applies Row Level Security as that user,
-so even a bug in this backend cannot read another user's rows. No service-role
-key is used anywhere.
+`UserDB` sends the signed-in user's access token so Row Level Security applies.
+`ServiceDB` is reserved for scheduled discovery jobs and must always scope work
+to an explicit user id; its service-role key bypasses Row Level Security.
 
 Filters are passed as (name, value) pairs, for example:
     ("user_id", "eq.123"), ("created_at", "gte.2026-01-01T00:00:00+00:00")
@@ -23,13 +22,36 @@ log = logging.getLogger(__name__)
 Params = list[tuple[str, str]]
 
 
-def _error_from_response(resp: httpx.Response) -> AppError:
+def _headers_for_key(api_key: str, bearer_token: str | None = None) -> dict[str, str]:
+    headers = {"apikey": api_key}
+    token = bearer_token
+    if token is None and api_key.startswith("eyJ") and api_key.count(".") == 2:
+        token = api_key
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
+
+
+def _error_from_response(
+    resp: httpx.Response,
+    *,
+    method: str,
+    endpoint: str,
+    credential_source: str = "unknown",
+) -> AppError:
     try:
         body = resp.json()
     except ValueError:
         body = {}
     code = str(body.get("code", "")) if isinstance(body, dict) else ""
-    log.warning("Supabase error %s: %s", resp.status_code, body)
+    log.error(
+        "Supabase PostgREST error status=%s method=%s endpoint=%s credential_source=%s response=%s",
+        resp.status_code,
+        method,
+        endpoint,
+        credential_source,
+        resp.text,
+    )
 
     if resp.status_code == 401 or code == "PGRST301" or code == "PGRST303":
         return AppError("Your session has expired. Please sign in again.", 401)
@@ -54,7 +76,8 @@ class UserDB:
     def __init__(self, token: str) -> None:
         settings = get_settings()
         self._base = f"{settings.supabase_url}/rest/v1"
-        self._headers = {"apikey": settings.supabase_anon_key, "Authorization": f"Bearer {token}"}
+        self._headers = _headers_for_key(settings.supabase_anon_key, bearer_token=token)
+        self._credential_source = "SUPABASE_ANON_KEY with user bearer token"
 
     async def _request(
         self,
@@ -84,7 +107,12 @@ class UserDB:
             log.error("Could not reach Supabase: %s", exc)
             raise AppError("Could not reach the database. Check your internet connection and SUPABASE_URL.", 503) from exc
         if resp.status_code >= 400:
-            raise _error_from_response(resp)
+            raise _error_from_response(
+                resp,
+                method=method,
+                endpoint=f"/rest/v1/{table}",
+                credential_source=self._credential_source,
+            )
 
         total: int | None = None
         content_range = resp.headers.get("content-range", "")
@@ -115,3 +143,15 @@ class UserDB:
     async def delete(self, table: str, params: Params) -> list[dict]:
         data, _ = await self._request("DELETE", table, params=params, returning=True)
         return data or []
+
+
+class ServiceDB(UserDB):
+    """Privileged DB access for background discovery after the user scope is selected."""
+
+    def __init__(self) -> None:
+        settings = get_settings()
+        if not settings.supabase_admin_configured:
+            raise AppError("SUPABASE_SERVICE_ROLE_KEY is required for scheduled discovery.", 503)
+        self._base = f"{settings.supabase_url}/rest/v1"
+        self._headers = _headers_for_key(settings.supabase_service_role_key)
+        self._credential_source = "SUPABASE_SERVICE_ROLE_KEY"

@@ -70,7 +70,7 @@ export function Profile() {
       <PageHeader title="Profile" subtitle="Your account details." />
       <div className="grid max-w-3xl gap-5">
         <form onSubmit={nameForm.handleSubmit(saveName)} className="card space-y-4 p-5" noValidate>
-          <h2 className="font-semibold text-navy-900">Account</h2>
+          <h2 className="font-semibold text-ink">Account</h2>
           <div>
             <label className="label" htmlFor="p-email">
               E-mail
@@ -84,14 +84,14 @@ export function Profile() {
             <input id="p-name" className="input" autoComplete="name" {...nameForm.register('full_name')} />
             {nameForm.formState.errors.full_name && <p className="field-error">{nameForm.formState.errors.full_name.message}</p>}
           </div>
-          {data.created_at && <p className="text-xs text-slate-500">Member since {formatDateTime(data.created_at, tz)}</p>}
+          {data.created_at && <p className="text-xs text-muted">Member since {formatDateTime(data.created_at, tz)}</p>}
           <button className="btn-primary" disabled={nameForm.formState.isSubmitting || !nameForm.formState.isDirty}>
             {nameForm.formState.isSubmitting && <Spinner />} Save profile
           </button>
         </form>
 
         <form onSubmit={passForm.handleSubmit(savePassword)} className="card space-y-4 p-5" noValidate>
-          <h2 className="font-semibold text-navy-900">Change password</h2>
+          <h2 className="font-semibold text-ink">Change password</h2>
           <div>
             <label className="label" htmlFor="p-pass">
               New password

@@ -1,0 +1,24 @@
+name: Scholarship Discovery
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+    - cron: '0 9 * * *'
+    - cron: '0 15 * * *'
+  workflow_dispatch:
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger scholarship discovery
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          test -n "$BACKEND_URL"
+          test -n "$CRON_SECRET"
+          BASE_URL="${BACKEND_URL%/}"
+          curl --fail-with-body --silent --show-error --max-time 120 \
+            --request POST "$BASE_URL/api/discovery/run" \
+            --header "X-Cron-Secret: $CRON_SECRET"

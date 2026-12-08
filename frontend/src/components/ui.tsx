@@ -1,6 +1,7 @@
-import { AlertTriangle, Check, Copy, Inbox, Loader2, X } from 'lucide-react'
+import { AlertTriangle, Check, Copy, Inbox, Loader2, Moon, Sun, Monitor, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
+import { useTheme, type ThemePreference } from '../context/ThemeContext'
 import type { Countdown } from '../types'
 import { copyToClipboard, daysLabel } from '../utils/format'
 
@@ -9,10 +10,34 @@ export function Logo({ light = false, small = false }: { light?: boolean; small?
     <div className="flex items-center gap-2.5">
       <img src="/favicon.svg" alt="" className={small ? 'h-8 w-8' : 'h-10 w-10'} />
       <div className="leading-tight">
-        <div className={`text-sm font-bold tracking-wide ${light ? 'text-white' : 'text-navy-900'}`}>EAGLE AI POST STUDIO</div>
-        <div className="text-[10px] font-semibold uppercase tracking-widest text-gold-500">Eagle Pathway Global</div>
+        <div className={`text-sm font-bold tracking-wide ${light ? 'text-white' : 'text-ink'}`}>EAGLE AI POST STUDIO</div>
+        <div className="text-[10px] font-semibold uppercase tracking-widest text-accent">Eagle Pathway Global</div>
       </div>
     </div>
+  )
+}
+
+const THEME_ORDER: ThemePreference[] = ['system', 'light', 'dark']
+const THEME_ICON = { system: Monitor, light: Sun, dark: Moon }
+
+export function ThemeToggle({ compact = false, inverse = false }: { compact?: boolean; inverse?: boolean }) {
+  const { preference, setPreference } = useTheme()
+  const Icon = THEME_ICON[preference]
+  const next = THEME_ORDER[(THEME_ORDER.indexOf(preference) + 1) % THEME_ORDER.length]
+
+  return (
+    <button
+      type="button"
+      className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium focus-visible:outline ${
+        inverse ? 'text-white hover:bg-white/10' : 'text-ink hover:bg-surface-2'
+      }`}
+      onClick={() => setPreference(next)}
+      aria-label={`Theme: ${preference}. Switch to ${next} theme.`}
+      title={`Theme: ${preference}`}
+    >
+      <Icon key={preference} className="h-4 w-4 animate-icon-swap text-accent" aria-hidden="true" />
+      {!compact && <span className="capitalize">{preference}</span>}
+    </button>
   )
 }
 
@@ -20,8 +45,8 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-bold text-navy-900">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
+        <h1 className="text-2xl font-bold text-ink">{title}</h1>
+        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -33,7 +58,7 @@ export function Spinner({ className = 'h-4 w-4' }: { className?: string }) {
 }
 
 export function Skeleton({ className = 'h-4 w-full' }: { className?: string }) {
-  return <div className={`animate-pulse rounded-md bg-slate-200 ${className}`} aria-hidden="true" />
+  return <div className={`skeleton rounded-md ${className}`} aria-hidden="true" />
 }
 
 export function CardSkeleton({ rows = 3 }: { rows?: number }) {
@@ -60,9 +85,9 @@ export function EmptyState({
 }) {
   return (
     <div className="card flex flex-col items-center px-6 py-12 text-center">
-      <div className="mb-3 rounded-full bg-gold-50 p-3 text-gold-600">{icon ?? <Inbox className="h-6 w-6" />}</div>
-      <h3 className="text-base font-semibold text-navy-900">{title}</h3>
-      {text && <p className="mt-1 max-w-md text-sm text-slate-500">{text}</p>}
+      <div className="mb-3 rounded-full bg-accent-soft p-3 text-gold-600">{icon ?? <Inbox className="h-6 w-6" />}</div>
+      <h3 className="text-base font-semibold text-ink">{title}</h3>
+      {text && <p className="mt-1 max-w-md text-sm text-muted">{text}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   )
@@ -73,8 +98,8 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   return (
     <div className="card flex flex-col items-center border-red-200 px-6 py-10 text-center" role="alert">
       <AlertTriangle className="mb-2 h-6 w-6 text-red-500" />
-      <h3 className="font-semibold text-navy-900">Could not load this page</h3>
-      <p className="mt-1 max-w-md text-sm text-slate-600">{message}</p>
+      <h3 className="font-semibold text-ink">Could not load this page</h3>
+      <p className="mt-1 max-w-md text-sm text-muted">{message}</p>
       {onRetry && (
         <button className="btn-outline btn-sm mt-4" onClick={onRetry}>
           Try again
@@ -97,8 +122,26 @@ export function Modal({
   children: ReactNode
   wide?: boolean
 }) {
+  const [rendered, setRendered] = useState(open)
+  const [exiting, setExiting] = useState(false)
+
   useEffect(() => {
-    if (!open) return
+    if (open) {
+      setRendered(true)
+      setExiting(false)
+      return
+    }
+    if (!rendered) return
+    setExiting(true)
+    const timeout = window.setTimeout(() => {
+      setRendered(false)
+      setExiting(false)
+    }, 220)
+    return () => window.clearTimeout(timeout)
+  }, [open, rendered])
+
+  useEffect(() => {
+    if (!rendered) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
     }
@@ -109,12 +152,12 @@ export function Modal({
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = previous
     }
-  }, [open, onClose])
+  }, [rendered, onClose])
 
-  if (!open) return null
+  if (!rendered) return null
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-navy-950/60 p-0 sm:items-center sm:p-4"
+      className={`modal-backdrop fixed inset-0 z-50 flex items-end justify-center bg-navy-950/60 p-0 sm:items-center sm:p-4 ${exiting ? 'modal-backdrop-exit' : ''}`}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
@@ -123,11 +166,11 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`flex max-h-[92vh] w-full flex-col rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl ${wide ? 'sm:max-w-4xl' : 'sm:max-w-md'}`}
+        className={`modal-panel flex max-h-[92vh] w-full flex-col rounded-t-2xl bg-surface shadow-2xl sm:rounded-2xl ${exiting ? 'modal-panel-exit' : ''} ${wide ? 'sm:max-w-4xl' : 'sm:max-w-md'}`}
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
-          <h2 className="text-base font-semibold text-navy-900">{title}</h2>
-          <button className="rounded-md p-1 text-slate-500 hover:bg-slate-100" onClick={onClose} aria-label="Close">
+        <div className="flex items-center justify-between border-b border-line px-5 py-3">
+          <h2 className="text-base font-semibold text-ink">{title}</h2>
+          <button className="rounded-md p-1 text-muted hover:bg-surface-2" onClick={onClose} aria-label="Close">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -156,7 +199,7 @@ export function ConfirmDialog({
 }) {
   return (
     <Modal open={open} onClose={onCancel} title={title}>
-      <p className="text-sm text-slate-600">{message}</p>
+      <p className="text-sm text-muted">{message}</p>
       <div className="mt-5 flex justify-end gap-2">
         <button className="btn-outline" onClick={onCancel} disabled={busy}>
           Cancel
@@ -183,27 +226,29 @@ export function CopyButton({ text, label = 'Copy', small = false }: { text: stri
   }
   return (
     <button className={`btn-outline ${small ? 'btn-sm' : ''}`} onClick={handle} disabled={!text.trim()}>
-      {done ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+      {done ? <Check className="h-4 w-4 animate-copy-pop text-green-600" /> : <Copy className="h-4 w-4 transition-transform duration-200 group-hover:scale-105" />}
       {done ? 'Copied' : label}
     </button>
   )
 }
 
 const COUNTDOWN_STYLE: Record<string, string> = {
-  none: 'bg-slate-100 text-slate-600',
+  none: 'bg-surface-2 text-muted',
   open: 'bg-green-100 text-green-800',
   soon15: 'bg-amber-100 text-amber-800',
   soon8: 'bg-orange-100 text-orange-800',
   today: 'bg-red-100 text-red-700',
-  passed: 'bg-slate-200 text-slate-600',
+  passed: 'bg-surface-2 text-muted',
 }
 
 export function CountdownBadge({ countdown }: { countdown: Countdown | null | undefined }) {
   if (!countdown || countdown.status === 'none') {
     return <span className={`badge ${COUNTDOWN_STYLE.none}`}>No deadline</span>
   }
+  const urgent = countdown.urgency === 'today' || countdown.urgency === 'soon8'
   return (
     <span className={`badge ${COUNTDOWN_STYLE[countdown.urgency] ?? COUNTDOWN_STYLE.none}`}>
+      {urgent && <span className="h-1.5 w-1.5 rounded-full bg-current animate-soft-pulse" aria-hidden="true" />}
       {daysLabel(countdown.status, countdown.days_left)}
     </span>
   )
@@ -211,6 +256,6 @@ export function CountdownBadge({ countdown }: { countdown: Countdown | null | un
 
 export function LangBadge({ lang }: { lang: string }) {
   return (
-    <span className="badge bg-navy-50 text-navy-700">{lang === 'am' ? 'አማርኛ' : 'English'}</span>
+    <span className="badge bg-surface-2 text-ink">{lang === 'am' ? 'አማርኛ' : 'English'}</span>
   )
 }

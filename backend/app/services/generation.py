@@ -52,7 +52,7 @@ async def generate_post(
     post_id=None,
 ) -> GenerateResponse:
     settings = await get_or_create_settings(db, user_id)  # read-only: never modified below
-    template = await load_template(db, req.template_id)
+    template = await load_template(db, req.template_id, user_id)
     tz_name = settings.get("timezone") or DEFAULT_TIMEZONE
     today = local_today(tz_name)
     warnings: list[str] = []

@@ -146,7 +146,7 @@ export function SavedPosts() {
       {/* ------------------------------ filters ------------------------------ */}
       <section className="card mb-5 space-y-3 p-4" aria-label="Search and filters">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <input
             className="input pl-9"
             type="search"
@@ -219,7 +219,7 @@ export function SavedPosts() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <p className="text-slate-600" aria-live="polite">
+          <p className="text-muted" aria-live="polite">
             {list.isLoading ? 'Loading...' : `${total.toLocaleString()} ${total === 1 ? 'post' : 'posts'}`}
             {activeCount > 0 && ` (${activeCount} ${activeCount === 1 ? 'filter' : 'filters'} active)`}
           </p>
@@ -265,27 +265,27 @@ export function SavedPosts() {
           />
         )
       ) : (
-        <div className={`grid gap-4 md:grid-cols-2 xl:grid-cols-3 ${list.isPlaceholderData ? 'opacity-60' : ''}`}>
+        <div className={`stagger grid gap-4 md:grid-cols-2 xl:grid-cols-3 ${list.isPlaceholderData ? 'opacity-60' : ''}`}>
           {list.data?.items.map((post) => (
             <article key={post.id} className="card flex flex-col p-4">
               <div className="mb-2 flex flex-wrap items-center gap-1.5">
                 <LangBadge lang={post.language} />
                 <CountdownBadge countdown={post.countdown} />
-                {post.scholarship_type && <span className="badge bg-gold-50 text-gold-800">{post.scholarship_type}</span>}
+                {post.scholarship_type && <span className="badge bg-accent-soft text-accent">{post.scholarship_type}</span>}
               </div>
               <button className="text-left" onClick={() => setOpenId(post.id)}>
-                <h3 className="line-clamp-2 font-semibold text-navy-900 hover:text-gold-700">{post.title}</h3>
+                <h3 className="line-clamp-2 font-semibold text-ink hover:text-accent">{post.title}</h3>
               </button>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-muted">
                 {[post.university, post.country].filter(Boolean).join(' - ') || 'No details'}
               </p>
-              <p className="mt-2 line-clamp-3 flex-1 whitespace-pre-line text-sm text-slate-600">{post.content}</p>
-              <dl className="mt-3 space-y-0.5 text-xs text-slate-500">
+              <p className="mt-2 line-clamp-3 flex-1 whitespace-pre-line text-sm text-muted">{post.content}</p>
+              <dl className="mt-3 space-y-0.5 text-xs text-muted">
                 <div>Deadline: {formatDeadline(post, tz)}</div>
                 <div>Created {formatDateTime(post.created_at, tz)}</div>
                 <div>Updated {formatDateTime(post.updated_at, tz)}</div>
               </dl>
-              <div className="mt-3 flex flex-wrap gap-1.5 border-t border-slate-100 pt-3">
+              <div className="mt-3 flex flex-wrap gap-1.5 border-t border-line pt-3">
                 <button className="btn-primary btn-sm" onClick={() => setOpenId(post.id)}>
                   Open
                 </button>
@@ -307,7 +307,7 @@ export function SavedPosts() {
           <button className="btn-outline btn-sm" disabled={filters.page <= 1} onClick={() => update({ page: filters.page - 1 }, false)}>
             <ChevronLeft className="h-4 w-4" /> Previous
           </button>
-          <span className="text-sm text-slate-600">
+          <span className="text-sm text-muted">
             Page {filters.page} of {pages}
           </span>
           <button className="btn-outline btn-sm" disabled={filters.page >= pages} onClick={() => update({ page: filters.page + 1 }, false)}>

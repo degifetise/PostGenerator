@@ -27,11 +27,17 @@ async def get_or_create_settings(db: Any, user_id: str) -> dict[str, Any]:
     return row
 
 
-async def load_template(db: Any, template_id: UUID | None) -> dict[str, Any] | None:
+async def load_template(db: Any, template_id: UUID | None, user_id: str) -> dict[str, Any] | None:
     """The chosen template, or the user's default template, or None."""
     if template_id is not None:
-        row = await db.select_one("templates", [("select", "*"), ("id", f"eq.{template_id}")])
+        row = await db.select_one(
+            "templates",
+            [("select", "*"), ("id", f"eq.{template_id}"), ("user_id", f"eq.{user_id}")],
+        )
         if not row:
             raise AppError("That template no longer exists.", 404)
         return row
-    return await db.select_one("templates", [("select", "*"), ("is_default", "eq.true")])
+    return await db.select_one(
+        "templates",
+        [("select", "*"), ("user_id", f"eq.{user_id}"), ("is_default", "eq.true")],
+    )

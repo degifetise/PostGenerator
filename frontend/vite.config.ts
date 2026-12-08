@@ -5,6 +5,20 @@ import { defineConfig } from 'vite'
 // the Python backend on :8000, so the browser never needs CORS.
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined
+          if (id.includes('/@supabase/')) return 'supabase'
+          if (id.includes('/@tanstack/')) return 'query'
+          if (id.includes('/react-router')) return 'router'
+          if (id.includes('/lucide-react/')) return 'icons'
+          return 'vendor'
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {
